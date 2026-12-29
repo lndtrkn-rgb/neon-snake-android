@@ -227,7 +227,7 @@ public class GameView extends View {
         paint.setColor(COL_GRID);
         for (int c = 0; c <= COLS; c++) {
             float x = gridLeft + c * cell;
-            canvas.drawLine(x, gridTop, x + gridH, paint);
+            canvas.drawLine(x, gridTop, x, gridTop + gridH, paint);
         }
         for (int r = 0; r <= ROWS; r++) {
             float y = gridTop + r * cell;
