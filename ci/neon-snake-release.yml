@@ -1,0 +1,48 @@
+# GitHub Actions workflow: builds the APK and publishes it as a GitHub Release.
+#
+# Move this file to .github/workflows/neon-snake-release.yml to activate it.
+# GitHub only accepts workflow files from tokens that have the `workflow` scope.
+name: Build & Release APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build APK and publish release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        run: |
+          sdkmanager "platforms;android-34" "build-tools;35.0.0" > /dev/null
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+
+      - name: Build signed APK
+        run: bash build.sh
+
+      - name: Publish APK to GitHub Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION="$(cat VERSION)"
+          TAG="v${VERSION}"
+          NOTES="Neon Snake ${VERSION} - a tiny neon arcade snake game for Android. Install app-release.apk (Android 8.0+)."
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" build/app-release.apk --clobber
+          else
+            gh release create "$TAG" build/app-release.apk --title "Neon Snake ${VERSION}" --notes "$NOTES"
+          fi
